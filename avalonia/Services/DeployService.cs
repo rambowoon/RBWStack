@@ -400,11 +400,24 @@ public class DeployService
         string daPort = string.IsNullOrWhiteSpace(server.DaPort) ? "1111" : server.DaPort.Trim();
         string daBody = $"action=create&name={Uri.EscapeDataString(dbSuffix)}&user={Uri.EscapeDataString(dbSuffix)}&passwd={Uri.EscapeDataString(finalDbPass)}&passwd2={Uri.EscapeDataString(finalDbPass)}&create=Create";
         string daRes = await CallDirectAdminApiAsync(server.Host, daPort, mainUser, server.Password, daBody, "CMD_API_DATABASES");
-        if (daRes.Contains("already exists", StringComparison.OrdinalIgnoreCase) || daRes.Contains("500"))
+        string decodedRes = WebUtility.UrlDecode(daRes ?? "");
+
+        if (decodedRes.Contains("already exists", StringComparison.OrdinalIgnoreCase)
+            || decodedRes.Contains("exists", StringComparison.OrdinalIgnoreCase)
+            || decodedRes.Contains("500", StringComparison.OrdinalIgnoreCase))
         {
             log("  -> Database đã tồn tại, đồng bộ lại mật khẩu...");
             string modBody = $"action=modify&database={Uri.EscapeDataString(finalDbName)}&user={Uri.EscapeDataString(finalDbName)}&passwd={Uri.EscapeDataString(finalDbPass)}&passwd2={Uri.EscapeDataString(finalDbPass)}";
-            await CallDirectAdminApiAsync(server.Host, daPort, mainUser, server.Password, modBody, "CMD_API_DB_USER");
+            string modRes = await CallDirectAdminApiAsync(server.Host, daPort, mainUser, server.Password, modBody, "CMD_API_DB_USER");
+            string decodedMod = WebUtility.UrlDecode(modRes ?? "");
+            if (decodedMod.Contains("error=0", StringComparison.OrdinalIgnoreCase))
+                log("✅ DirectAdmin: Đã đổi mật khẩu Database.");
+            else
+                log($"⚠️ DirectAdmin đổi mật khẩu: {decodedMod}");
+        }
+        else if (daRes == "error" || decodedRes.Contains("error=1", StringComparison.OrdinalIgnoreCase))
+        {
+            log($"⚠️ DirectAdmin lỗi: {decodedRes}");
         }
         else
         {

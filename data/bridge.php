@@ -625,6 +625,14 @@ class RamboWoonBridge
 
         $dbRaw = $_POST['db_config'] ?? null;
         $appRaw = $_POST['app_config'] ?? null;
+        if (!$dbRaw || !$appRaw) {
+            $rawInput = file_get_contents('php://input');
+            if (!empty($rawInput)) {
+                parse_str($rawInput, $inputData);
+                if (!$dbRaw) $dbRaw = $inputData['db_config'] ?? null;
+                if (!$appRaw) $appRaw = $inputData['app_config'] ?? null;
+            }
+        }
         $dbPost = !empty($dbRaw) ? json_decode($dbRaw, true) : null;
         $appConfig = !empty($appRaw) ? json_decode($appRaw, true) : null;
 
